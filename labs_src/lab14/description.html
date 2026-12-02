@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лабораторная работа №14 - Анализ пользовательских данных</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            border-radius: 5px;
+        }
+
+        h1 {
+            color: #2c3e50;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+
+        h2 {
+            color: #34495e;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+            border-left: 4px solid #3498db;
+            padding-left: 15px;
+        }
+
+        h3 {
+            color: #555;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+
+        p {
+            margin-bottom: 15px;
+            text-align: justify;
+        }
+
+        ul, ol {
+            margin-left: 30px;
+            margin-bottom: 15px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        th {
+            background-color: #3498db;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        tr:hover {
+            background-color: #f9f9f9;
+        }
+
+        .meta-info {
+            background-color: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3498db;
+        }
+
+        .meta-info p {
+            margin-bottom: 5px;
+        }
+
+        .section {
+            background-color: #f9f9f9;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            border-left: 4px solid #e74c3c;
+        }
+
+        .code-block {
+            background-color: #f4f4f4;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            padding: 15px;
+            margin-bottom: 15px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.4;
+            white-space: pre;
+        }
+
+        .highlight {
+            background-color: #fff3cd;
+            padding: 15px;
+            border-left: 4px solid #ffc107;
+            margin-bottom: 15px;
+            border-radius: 3px;
+        }
+
+        strong {
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        em {
+            color: #7f8c8d;
+            font-style: italic;
+        }
+
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid #ecf0f1;
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        .diagram-container {
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+            overflow-x: auto;
+        }
+
+        code {
+            background-color: #ecf0f1;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Лабораторная работа №14</h1>
+        <h2 style="margin-top: 0; color: #3498db; border: none;">Анализ пользовательских данных</h2>
+
+        <div class="meta-info">
+            <p><strong>Модуль:</strong> Современные технологии обработки информации</p>
+            <p><strong>Тема:</strong> Поиск, аналитика и работа с большими объёмами данных (лекция 4.1)</p>
+            <p><strong>Продолжительность:</strong> 4 академических часа</p>
+        </div>
+
+        <h2>Цель лабораторной работы</h2>
+        <p>Изучить основы аналитической обработки данных, подключить ClickHouse для хранения событий информационной системы, выполнить анализ пользовательской активности с помощью SQL-запросов и визуализировать результаты в Grafana.</p>
+        <p>В лабораторной работе №12 вы научили приложение записывать журнал событий: кто, когда и что сделал. Пока событий немного, на вопросы «что происходит в системе?» отвечает обычный SQL в PostgreSQL. Но у живой системы события исчисляются миллионами, а запросы «сколько событий каждого типа по дням» нужны постоянно. Основная база не должна тратить силы на такую аналитику, поэтому теперь вы заведёте для неё <strong>отдельное хранилище</strong> (ClickHouse), научите воркер переносить в него события и построите <strong>информационную панель</strong> (Grafana), на которой видно жизнь системы целиком.</p>
+
+        <h2>Необходимое программное обеспечение</h2>
+        <p><strong>Обязательное:</strong></p>
+        <ul><li>Git;</li><li>PHP 8.2 или выше с расширениями <code>pdo_pgsql</code>, <code>redis</code> и <code>curl</code> (они уже нужны с прошлых лабораторных работ);</li><li>PostgreSQL 16, Redis 7 и <strong>ClickHouse 25.8</strong>: проще всего через Docker (в заготовке есть <code>docker-compose.yml</code>);</li><li><strong>Grafana 11</strong> (тоже в Docker): первый запуск скачивает из интернета плагин для ClickHouse, это занимает одну-две минуты;</li><li>Visual Studio Code (или другой редактор кода);</li><li>браузер и <code>curl</code>.</li></ul>
+        <div class="highlight">
+            <p><strong>Память.</strong> Все пять сервисов приложения (PostgreSQL, Redis, OpenSearch, ClickHouse, Grafana) вместе просят около 4 ГБ у Docker. Для этой работы поиск не нужен: запускайте только нужное, <code>docker compose up -d db redis clickhouse grafana</code> (около 1 ГБ), а тесты поиска пропускайте ключом <code>--skip-search</code> (раздел «Типичные ошибки»). В настройках Docker Desktop должно быть выделено не меньше 4 ГБ памяти.</p>
+        </div>
+        <p><strong>Проверка установки:</strong></p>
+        <div class="code-block">php -v                              # PHP 8.2 или выше
+php -m | grep -E "redis|pdo_pgsql|curl"   # расширения
+docker --version                    # Docker установлен
+curl --version</div>
+
+        <h2>Постановка задачи</h2>
+        <p>На основе механизма регистрации событий, разработанного в предыдущих лабораторных работах, необходимо реализовать аналитическую подсистему.</p>
+        <p>В ходе работы требуется:</p>
+        <ul><li>подключить ClickHouse;</li><li>организовать загрузку пользовательских событий;</li><li>построить аналитические SQL-запросы (не менее пяти);</li><li>создать информационную панель (Dashboard) в Grafana для визуализации результатов анализа.</li></ul>
+        <div class="highlight">
+            <p><strong>Что будет и чего не будет в этой работе.</strong> Вы работаете на готовой заготовке: в ней система из лабораторных работ №8–13 (клиент, сервер, PostgreSQL, авторизация, кеш, очередь и воркер, журнал событий, поиск), файл <code>docker-compose.yml</code> с ClickHouse и Grafana, источник данных Grafana, генераторы больших данных, скрипты проверки и автотесты. Остальное помечено <code>TODO</code>: 13 заданий в шести частях. Вы пишете клиент ClickHouse, задаёте структуру таблицы, пишете задачу переноса событий, пять аналитических запросов и собираете панель в Grafana. Готовые примеры запросов уже есть в файле запросов: они показывают, как писать остальные.</p>
+        </div>
+
+        <h2>Теоретическая база</h2>
+        <p>Основная теория — в лекции 4.1 «Поиск, аналитика и работа с большими объёмами данных». Здесь самое необходимое для работы.</p>
+
+        <h3>1. Зачем нужна отдельная база для аналитики</h3>
+        <div class="section"><p><strong>Аналогия.</strong> Касса магазина должна пробивать чеки быстро, каждый по одному: открыть чек, добавить товар, закрыть. Для этого нужна база, которая быстро находит и меняет <em>одну запись</em> (так работает PostgreSQL). А директору магазина нужен другой отчёт: «сколько выручки по дням за три месяца». Ему нужно пройти по <em>миллионам записей</em> и посчитать итог. Если считать такой отчёт на той же кассе, очередь покупателей встанет.</p><table>
+<thead><tr><th></th><th>Рабочая база (PostgreSQL)</th><th>Аналитическая база (ClickHouse)</th></tr></thead>
+<tbody>
+<tr><td><strong>Для чего</strong></td><td>работа приложения: найти, создать, изменить запись</td><td>отчёты по большому числу записей: посчитать, сгруппировать</td></tr>
+<tr><td><strong>Как хранит</strong></td><td>по строкам: вся запись лежит рядом</td><td>по столбцам: каждый столбец лежит отдельно</td></tr>
+<tr><td><strong>Что делает быстро</strong></td><td>чтение и изменение одной записи, транзакции</td><td>суммы, количества, средние по миллионам строк</td></tr>
+<tr><td><strong>Что делает плохо</strong></td><td>тяжёлые отчёты по всей таблице</td><td>частые изменения и удаления отдельных записей</td></tr>
+<tr><td><strong>В нашей системе</strong></td><td>главный журнал событий, задачи, участники: «источник правды»</td><td>копия журнала для анализа</td></tr>
+</tbody>
+</table><p><strong>Почему столбцы быстрее.</strong> Запрос «сколько событий каждого типа» нужен только один столбец <code>type</code>. База со строками вынуждена прочитать с диска все столбцы всех строк (описание, адрес, JSON), а база со столбцами читает один. К тому же значения в одном столбце похожи друг на друга (тип события повторяется миллионы раз), поэтому столбец отлично сжимается: данные занимают в разы меньше места.</p></div>
+
+        <h3>2. ClickHouse: главное, что нужно знать</h3>
+        <div class="section"><table>
+<thead><tr><th>Понятие</th><th>Что это простыми словами</th></tr></thead>
+<tbody>
+<tr><td><strong>MergeTree</strong></td><td>основной движок таблиц. Данные записываются «кусками» (одна вставка — один кусок); в фоне куски сливаются в более крупные. Движок <code>Memory</code> хранит данные только в памяти и теряет их при перезапуске: для настоящей работы не подходит</td></tr>
+<tr><td><strong><code>ORDER BY</code></strong></td><td>порядок, в котором данные лежат на диске (он же первичный ключ). Главное решение при создании таблицы: запрос, который ограничивает первые поля ключа (день, тип), пропускает почти все данные, не читая их. Ключ выбирают под самые частые запросы</td></tr>
+<tr><td><strong><code>PARTITION BY</code></strong></td><td>разделение таблицы на части по значению выражения, обычно по месяцу: <code>toYYYYMM(occurred_at)</code>. Запрос за неделю не трогает остальные месяцы; устаревший месяц удаляется одной командой</td></tr>
+<tr><td><strong><code>LowCardinality(String)</code></strong></td><td>строка из небольшого набора значений (тип события, роль): ClickHouse хранит словарь значений и ссылки на него. Места меньше, считается быстрее</td></tr>
+<tr><td><strong>пакетная вставка</strong></td><td>данные вставляют большими пачками (тысячи строк за раз). Каждая вставка создаёт кусок; тысяча вставок по одной строке завалит сервер служебной работой по слиянию</td></tr>
+<tr><td><strong>нет <code>NULL</code> там, где можно</strong></td><td>столбец с <code>NULL</code> хранится и читается медленнее, поэтому вместо «неизвестного участника» хранят <code>user_id = 0</code>, а вместо отсутствующей строки пустую строку</td></tr>
+<tr><td><strong>ограничения</strong></td><td>нет полноценных транзакций; <code>UPDATE</code> и <code>DELETE</code> тяжёлые операции, их избегают. События не меняются, а только добавляются, поэтому для журнала ClickHouse подходит идеально</td></tr>
+</tbody>
+</table></div>
+
+        <h3>3. Как приложение разговаривает с ClickHouse</h3>
+        <div class="section"><p>Через <strong>HTTP</strong>, как с обычным сайтом. Запрос — это POST на порт 8123, тело запроса — текст SQL. Имя и пароль передаются заголовками. Отдельная библиотека не нужна: хватает <code>curl</code> (в PHP — <code>curl_init</code>).</p><div class="code-block">curl -H "X-ClickHouse-User: app" -H "X-ClickHouse-Key: secret" "http://localhost:8123/?database=analytics" \
+     --data "SELECT type, count() AS total FROM events GROUP BY type FORMAT JSONEachRow"
+
+{"type":"task_updated","total":8542}
+{"type":"task_created","total":3790}</div><p><strong>Формат ответа</strong> задаётся в конце запроса: <code>FORMAT JSONEachRow</code> — каждая строка результата отдельная строка с JSON (удобно разбирать в PHP через <code>json_decode</code>). <strong>Вставка</strong> выглядит так: запрос <code>INSERT INTO events FORMAT JSONEachRow</code> уходит в адрес (параметр <code>query</code>), а в теле запроса идут данные: по строке JSON на каждую строку таблицы. <strong>Ошибка</strong> приходит с кодом ответа не 200 и текстом: «Code: 60. DB::Exception: Table analytics.nope does not exist».</p><p><strong>Параметры запроса.</strong> Значения нельзя склеивать с текстом SQL (это дыра для SQL-инъекции, как в лабораторной работе №9). ClickHouse умеет подставлять их сам: в запросе пишут <code>{id:UInt32}</code>, а значение передают отдельным параметром адреса <code>param_id=5</code>. Метод <code>ClickHouse::query($sql, ['id' => 5])</code> делает это за вас.</p></div>
+
+        <h3>4. Как события попадают из PostgreSQL в ClickHouse</h3>
+        <div class="section"><p>Журнал по-прежнему пишется в PostgreSQL: это надёжный «источник правды». Копию в ClickHouse переносит <strong>воркер</strong> (очередь из лабораторной работы №11), поэтому запрос пользователя не ждёт ClickHouse и не ломается, если тот недоступен.</p><ol><li><code>Events::log</code> записывает событие в PostgreSQL и просит выгрузку: <code>Events::scheduleExport()</code> ставит в очередь задачу <code>events_export</code>.</li><li><strong>Склейка задач.</strong> Событий в секунду бывают сотни; тысяча одинаковых задач в очереди не нужна, достаточно одной: когда воркер до неё дойдёт, он перенесёт все накопившиеся события разом. Поэтому перед постановкой проверяется ключ в Redis: <code>SET export:scheduled 1 NX EX 60</code> (<code>NX</code> — записать, только если ключа ещё нет, <code>EX 60</code> — ключ исчезнет сам через минуту). Команда вернёт «да» только первому: он и ставит задачу. Воркер удаляет ключ, когда берётся за дело, и события, появившиеся с этого момента, поставят следующую задачу.</li><li><strong>Отметка прогресса.</strong> Задача спрашивает у ClickHouse: «Какой у тебя последний номер события?» (<code>SELECT max(id) FROM events</code>) и берёт из PostgreSQL события с большими номерами, пачкой до 5000 штук, вместе с именем и ролью участника (<code>JOIN users</code>). Ставит их в ClickHouse одним запросом и повторяет, пока есть что переносить.</li><li><strong>Блокировка.</strong> Два воркера не должны переносить события одновременно: тогда одни и те же события попадут в ClickHouse дважды. Перед работой воркер ставит в Redis ключ <code>export:lock</code> (<code>SET NX EX</code>); если ключ уже занят, задача просит повторить её позже.</li></ol><p><strong>Почему отметка хранится в самом ClickHouse.</strong> Это делает перенос надёжным без дополнительных таблиц: повторный запуск ничего не дублирует (переносить нечего); упавшая посередине задача продолжает с того же места (пачка вставляется целиком или совсем не вставляется); если ClickHouse был выключен сутки, а потом включился, все пропущенные события переедут сами; если таблицу ClickHouse очистить, журнал перенесётся заново.</p><p><strong>Если ClickHouse недоступен,</strong> задача не считается ошибкой и не уходит в «мёртвую» очередь: она записывает в журнал ошибок PHP «выгрузка отложена» и завершается. Ничего не потеряно: события лежат в PostgreSQL, отметка в ClickHouse, и следующая выгрузка заберёт всё сразу.</p><div class="highlight"><p><strong>Честное ограничение.</strong> Номера событий растут вместе со временем, но две одновременные записи могут зафиксироваться в «неправильном» порядке, и событие с меньшим номером окажется в базе позже события с большим. Тогда отметка «последний номер» перепрыгнет через него. У нас событие пишется отдельным запросом и фиксируется сразу, поэтому в учебной системе это не проявляется; в рабочих системах для надёжной доставки используют схему <em>outbox</em> или чтение журнала транзакций базы (CDC).</p></div></div>
+
+        <h3>5. SQL для аналитики</h3>
+        <div class="section"><p>SQL в ClickHouse очень похож на PostgreSQL. Отличия, которые пригодятся в работе:</p><table>
+<thead><tr><th>Нужно</th><th>ClickHouse</th><th>PostgreSQL (для сравнения)</th></tr></thead>
+<tbody>
+<tr><td>посчитать строки</td><td><code>count()</code></td><td><code>COUNT(*)</code></td></tr>
+<tr><td>посчитать строки по условию</td><td><code>countIf(type = 'server_error')</code></td><td><code>COUNT(*) FILTER (WHERE type = 'server_error')</code></td></tr>
+<tr><td>день без времени</td><td><code>toDate(occurred_at)</code></td><td><code>occurred_at::date</code></td></tr>
+<tr><td>час суток</td><td><code>toHour(occurred_at)</code></td><td><code>EXTRACT(HOUR FROM occurred_at)</code></td></tr>
+<tr><td>семь дней назад</td><td><code>now() - INTERVAL 7 DAY</code></td><td><code>now() - interval '7 days'</code></td></tr>
+<tr><td>поле из JSON-текста</td><td><code>JSONExtractString(details, 'q')</code>, <code>JSONExtractUInt(details, 'took_ms')</code></td><td><code>details-&gt;&gt;'q'</code></td></tr>
+<tr><td>уникальные значения</td><td><code>uniqExact(user_id)</code> (или <code>count(DISTINCT user_id)</code>)</td><td><code>COUNT(DISTINCT user_id)</code></td></tr>
+<tr><td>псевдоним в том же запросе</td><td>можно использовать сразу: <code>count() AS total, round(100 * errors / total, 2)</code></td><td>нельзя: нужен подзапрос</td></tr>
+</tbody>
+</table><p>Время в таблице хранится в <strong>UTC</strong>: «день» и «час» в запросах считаются по UTC (в Москве часы на три больше). Это важно при чтении графиков: «пик в 10 часов» значит 10 часов UTC.</p></div>
+
+        <h3>6. Grafana: информационные панели</h3>
+        <div class="section"><p><strong>Grafana</strong> рисует графики по данным из разных баз. Она сама ничего не хранит: каждый график — это SQL-запрос к ClickHouse, который выполняется при открытии страницы.</p><table>
+<thead><tr><th>Понятие</th><th>Что это</th></tr></thead>
+<tbody>
+<tr><td><strong>источник данных</strong> (data source)</td><td>подключение Grafana к базе: адрес, порт, имя, пароль. У нас он создаётся автоматически из файла <code>grafana/provisioning/datasources/clickhouse.yml</code></td></tr>
+<tr><td><strong>информационная панель</strong> (dashboard)</td><td>страница с набором графиков. Хранится как один JSON-файл; наша лежит в <code>grafana/dashboards/events.json</code> и подключается автоматически (provisioning)</td></tr>
+<tr><td><strong>визуализация</strong> (panel)</td><td>один график, диаграмма или таблица на панели; у каждой свой SQL-запрос</td></tr>
+<tr><td><strong>период</strong></td><td>выбирается в правом верхнем углу («последние 30 дней»). В запросе его подставляет макрос <code>$__timeFilter(occurred_at)</code> (превращается в условие по времени); без него запрос будет считать всё время</td></tr>
+</tbody>
+</table><p><strong>Какую визуализацию выбрать</strong> зависит от вопроса:</p><table>
+<thead><tr><th>Вопрос</th><th>Визуализация</th><th>Форма результата запроса</th></tr></thead>
+<tbody>
+<tr><td>как менялось значение со временем?</td><td><strong>Time series</strong> (линейный график или столбцы по времени)</td><td>столбец времени (<code>time</code>) и столбец с числом</td></tr>
+<tr><td>сравнить категории между собой</td><td><strong>Bar chart</strong> (столбчатая диаграмма)</td><td>название категории и число</td></tr>
+<tr><td>из каких долей состоит целое</td><td><strong>Pie chart</strong> (круговая диаграмма)</td><td>название категории и число</td></tr>
+<tr><td>показать точные значения, рейтинг</td><td><strong>Table</strong> (таблица)</td><td>любой результат запроса</td></tr>
+<tr><td>одно главное число</td><td><strong>Stat</strong></td><td>одна строка с одним числом</td></tr>
+</tbody>
+</table><p>Панель можно собрать мышью в браузере, а затем <strong>экспортировать в JSON</strong> и положить в репозиторий: так она будет подключаться при каждом запуске и не потеряется. Подробная пошаговая инструкция с примерами запросов лежит в <code>docs/grafana.md</code> готового решения (преподаватель выдаст) и повторена в шаге 4.</p></div>
+
+        <h3>7. Как читать графики</h3>
+        <div class="section"><p>Анализ — это не «посмотрели и сказали, что всё хорошо», а ответы на вопросы. Ищите:</p><ul><li><strong>самое частое</strong> (что делают чаще всего) и <strong>самое редкое</strong>;</li><li><strong>ритм:</strong> будни и выходные, часы суток, рост или спад по неделям;</li><li><strong>выбросы:</strong> день, когда что-то резко отличается от остальных (всплеск ошибок, всплеск неудачных входов): что там случилось?;</li><li><strong>неравномерность:</strong> кто из участников делает больше всех, какая доля событий от каждого;</li><li><strong>то, чего нет:</strong> запросы пользователей, на которые система не отвечает (в поиске: что ищут, но не находят).</li></ul><p>Для каждого вывода должен быть <strong>запрос или график, на котором он виден</strong>, и <strong>что с этим делать</strong> (например: «в день аварии ошибок было в 5 раз больше обычного: нужно оповещение, когда доля ошибок выше 3%»).</p></div>
+
+        <h2>Структура заготовки проекта</h2>
+        <div class="code-block">src/
+├── docker-compose.yml                  # PostgreSQL, Redis, OpenSearch, ClickHouse, Grafana (ГОТОВО)
+├── clickhouse/low-memory.xml           # настройки ClickHouse «для ноутбука» (ГОТОВО)
+├── grafana/
+│   ├── provisioning/datasources/clickhouse.yml    # источник данных Grafana: ClickHouse (ГОТОВО)
+│   ├── provisioning/dashboards/dashboards.yml     # откуда брать панели (ГОТОВО)
+│   └── dashboards/events.json                     # информационная панель                       Часть 5: TODO 5.1
+├── sql/
+│   ├── clickhouse-schema.sql           # таблица events в ClickHouse                          Часть 2: TODO 2.1
+│   ├── clickhouse-analytics.sql        # аналитические запросы                                Часть 4: TODO 4.1–4.5
+│   └── (остальные файлы из предыдущих лабораторных работ)
+├── bin/
+│   ├── clickhouse-check.php            # проверка связи с ClickHouse (ГОТОВО)             проверяет TODO 1.1, 1.2, 2.1, 2.2
+│   ├── clickhouse-init.php             # создать базу и таблицу (ГОТОВО)
+│   ├── export-events.php               # перенос журнала без очереди: --status, --all, --reset (ГОТОВО)
+│   ├── analytics-ch.php                # выполнить запросы из clickhouse-analytics.sql (ГОТОВО)
+│   ├── seed-events.php                 # 20 000 тестовых событий (из лабораторной №12)
+│   ├── seed-search-events.php          # 2 000 тестовых поисковых событий (ГОТОВО)
+│   ├── seed-clickhouse.php             # миллионы строк прямо в ClickHouse (ГОТОВО)
+│   ├── load-bigevents.php              # такие же миллионы строк в PostgreSQL (ГОТОВО)
+│   ├── benchmark-ch.php                # одинаковые запросы: PostgreSQL против ClickHouse (ГОТОВО)
+│   └── reset-db.php, worker.php, ...   # (из прежних работ; reset-db теперь очищает и ClickHouse)
+├── config/app.php                      # параметры ClickHouse (clickhouse): адрес, база, пароль, размер пачки
+├── app/
+│   ├── Core/
+│   │   ├── ClickHouse.php              # клиент ClickHouse по HTTP                         Часть 1: TODO 1.1, 1.2; Часть 2: TODO 2.2
+│   │   ├── Events.php                  # журнал событий; scheduleExport() ставит выгрузку  Часть 3: TODO 3.2
+│   │   └── (Queue, Cache, Search, ...) # (ГОТОВО)
+│   ├── Jobs/
+│   │   ├── EventsExportJob.php         # перенос событий в ClickHouse                      Часть 3: TODO 3.1
+│   │   └── (Jobs, NotificationJob, SearchIndexJob, ...)   # (ГОТОВО)
+└── tests/api-tests.php                 # автотесты; разделы 22–26 про ClickHouse и Grafana    Часть 6: TODO 6.1</div>
+
+        <h2>Этапы выполнения</h2>
+        <p>Работа выполняется на готовой заготовке. Задания в коде помечены словом <code>TODO</code>, после каждого есть строка «✔ Проверка»: выполнили задание, проверили, только потом следующее. После каждого шага делайте коммит в Git. Пока задания не выполнены, приложение работает как в лабораторной работе №13: события просто не доезжают до ClickHouse, ничего не ломается.</p>
+        <p>Ориентировочное время (всего 4 академических часа = 180 минут):</p>
+<table>
+<thead><tr><th>Шаг</th><th>Минут</th></tr></thead>
+<tbody>
+<tr><td>0. Подготовка и запуск</td><td>15</td></tr>
+<tr><td>1. Подключение ClickHouse и таблица (части 1 и 2)</td><td>35</td></tr>
+<tr><td>2. Загрузка событий (часть 3)</td><td>30</td></tr>
+<tr><td>3. Аналитические запросы (часть 4)</td><td>25</td></tr>
+<tr><td>4. Панель Grafana (часть 5)</td><td>30</td></tr>
+<tr><td>5. Свои проверки, сравнение скорости, анализ (часть 6)</td><td>30</td></tr>
+<tr><td>6. Итоговый отчёт</td><td>15</td></tr>
+</tbody>
+</table>
+
+        <h3>Шаг 0. Подготовка и запуск</h3>
+        <ol><li>Скопируйте заготовку в каталог <code>lab14/src/</code> своего репозитория, сделайте первый коммит и откройте папку в VS Code.</li><li>Запустите сервисы: в папке <code>lab14/src</code> выполните <code>docker compose up -d db redis clickhouse grafana</code> (поиск для этой работы не нужен; если у вас достаточно памяти и вы хотите проверить всё приложение сразу, запустите и <code>opensearch</code>). Если порты 5432, 6379, 8123 или 3000 заняты, запустите на других: <code>DB_PORT=5433 REDIS_PORT=6380 CLICKHOUSE_PORT=8124 GRAFANA_PORT=3001 docker compose up -d db redis clickhouse grafana</code>, и передавайте <strong>те же</strong> значения серверу, воркеру и скриптам. Сервер, воркер и скрипты должны смотреть в одни и те же PostgreSQL, Redis и ClickHouse.</li><li>Проверьте ClickHouse: <code>curl http://localhost:8123/ping</code> ответит <code>Ok.</code>. Grafana при первом запуске скачивает плагин: подождите минуту и откройте <code>http://localhost:3000</code> (вход <code>admin</code> / <code>admin</code>). Уже сейчас в разделе Connections → Data sources виден источник ClickHouse (создан автоматически), а в Dashboards — заготовка панели.</li><li>Создайте таблицы и данные: <code>php bin/reset-db.php</code> (она теперь очищает и ClickHouse). Запустите сервер: <code>PHP_CLI_SERVER_WORKERS=4 php -S localhost:8000 -t public</code>, в другом окне терминала воркер: <code>php bin/worker.php</code>.</li><li>В третьем окне выполните <code>php tests/api-tests.php --skip-search</code>: сейчас проходят 181 проверок из 212 (разделов поиска нет; без ключа <code>--skip-search</code> и при незапущенном OpenSearch разделы 18–21 не пройдут). Это ваш «прогресс-бар». Воркер на время тестов остановите: тесты запускают его сами.</li><li>Изучите <code>app/Core/ClickHouse.php</code>, <code>app/Jobs/EventsExportJob.php</code>, <code>sql/clickhouse-schema.sql</code> и <code>sql/clickhouse-analytics.sql</code>: их вы будете дописывать.</li></ol>
+
+        <h3>Шаг 1. Подключение ClickHouse и таблица</h3>
+        <p><strong>Часть 1</strong> (TODO 1.1–1.2): клиент ClickHouse. Метод <code>request</code> отправляет запрос по HTTP и возвращает ответ (с правильной обработкой ошибок), метод <code>query</code> превращает ответ в массив строк. <strong>Часть 2</strong> (TODO 2.1–2.2): структура таблицы и пакетная вставка.</p>
+<table>
+<thead><tr><th>TODO</th><th>Что сделать</th><th>Где</th></tr></thead>
+<tbody>
+<tr><td>1.1</td><td><code>request</code>: POST на адрес ClickHouse с именем и паролем в заголовках; недоступен — исключение с кодом 503; ответ не 200 — исключение с текстом ошибки</td><td><code>ClickHouse::request</code></td></tr>
+<tr><td>1.2</td><td><code>query</code>: добавить <code>FORMAT JSONEachRow</code>, подставить параметры запроса, разобрать ответ в массив строк</td><td><code>ClickHouse::query</code></td></tr>
+<tr><td>2.1</td><td>движок и ключи таблицы: <code>MergeTree</code>, разделы по месяцам, порядок «день, тип, номер» (с объяснением, почему так)</td><td><code>sql/clickhouse-schema.sql</code></td></tr>
+<tr><td>2.2</td><td><code>insert</code>: вставка пачки строк в формате <code>JSONEachRow</code></td><td><code>ClickHouse::insert</code></td></tr>
+</tbody>
+</table>
+        <p>✔ Результат шага: <code>php bin/clickhouse-init.php --recreate</code> создаёт базу и таблицу; <code>php bin/clickhouse-check.php</code> выводит версию ClickHouse, «проверочный запрос SELECT 1 + 1 вернул 2», описание таблицы (движок MergeTree) и «тестовая вставка: 2 строки, прочитано 2». С неправильным портом (<code>CLICKHOUSE_PORT=1 php bin/clickhouse-check.php</code>) выводит понятное сообщение и не падает. Автотесты (<code>--skip-search</code>) показывают 192 проходящих проверок из 212: раздел 22 про ClickHouse проходит целиком.</p>
+
+        <h3>Шаг 2. Загрузка событий</h3>
+        <p><strong>Часть 3</strong> (TODO 3.1–3.2). Перенос событий из PostgreSQL в ClickHouse воркером.</p>
+<table>
+<thead><tr><th>TODO</th><th>Что сделать</th><th>Где</th></tr></thead>
+<tbody>
+<tr><td>3.1</td><td>перенос одной пачки: узнать у ClickHouse последний перенесённый номер, взять из PostgreSQL следующие события вместе с именем и ролью участника, вставить пачкой</td><td><code>EventsExportJob::exportBatch</code></td></tr>
+<tr><td>3.2</td><td>постановка задачи выгрузки: не чаще одной ожидающей задачи (<code>SET NX EX</code> в Redis)</td><td><code>Events::scheduleExport</code></td></tr>
+</tbody>
+</table>
+        <div class="highlight">
+            <p><strong>Увидеть, что работает.</strong> Сначала задание 3.1: <code>php bin/seed-events.php</code> (20 000 событий прямо в PostgreSQL), <code>php bin/export-events.php --status</code> (в ClickHouse пусто), <code>php bin/export-events.php --all</code> (переносит пачками по 5000) и снова <code>--status</code>: числа совпали. Затем задание 3.2: сделайте в приложении несколько действий (вход, изменение статуса задачи), посмотрите очередь: <code>docker compose exec redis redis-cli LRANGE taskapp:queue:default 0 -1</code>: задача <code>events_export</code> одна, сколько бы действий ни было. Воркер выполнит её, и события появятся в ClickHouse.</p>
+        </div>
+        <p>✔ Результат шага: автотесты показывают 204 проходящих проверок из 212. Не проходят проверки аналитических запросов (раздел 24, пока вы их не написали), живая проверка панели и свои проверки.</p>
+
+        <h3>Шаг 3. Аналитические запросы</h3>
+        <p><strong>Часть 4</strong> (TODO 4.1–4.5). Пять запросов к таблице <code>events</code> в файле <code>sql/clickhouse-analytics.sql</code>. Два примера (запросы 0 и 6) уже написаны: это образец записи и работы с JSON.</p>
+<table>
+<thead><tr><th>TODO</th><th>Вопрос</th><th>Столбцы результата</th></tr></thead>
+<tbody>
+<tr><td>4.1</td><td>сколько событий каждого типа (от самых частых)</td><td><code>type</code>, <code>total</code></td></tr>
+<tr><td>4.2</td><td>динамика: сколько событий по дням за последние 14 дней</td><td><code>day</code>, <code>total</code></td></tr>
+<tr><td>4.3</td><td>пять самых активных участников</td><td><code>name</code>, <code>role</code>, <code>actions</code></td></tr>
+<tr><td>4.4</td><td>распределение по категориям за последние 7 дней (число и доля в процентах)</td><td><code>category</code>, <code>total</code>, <code>percent</code></td></tr>
+<tr><td>4.5</td><td>часы пик: сколько событий в каждый час суток</td><td><code>hour</code>, <code>total</code></td></tr>
+</tbody>
+</table>
+        <p>Запускайте <code>php bin/analytics-ch.php</code> (все запросы таблицами) или <code>php bin/analytics-ch.php --only=3</code> (один запрос). Перед запуском наполните данные: <code>php bin/seed-events.php</code>, <code>php bin/seed-search-events.php</code>, <code>php bin/export-events.php --all</code>. Запрос можно отлаживать и в консоли ClickHouse: <code>docker compose exec clickhouse clickhouse-client --user app --password secret --database analytics</code>.</p>
+        <p>✔ Результат шага: автотесты показывают 210 проходящих проверок из 212: результаты ваших запросов сверяются с такими же подсчётами в PostgreSQL.</p>
+
+        <h3>Шаг 4. Панель Grafana</h3>
+        <p><strong>Часть 5</strong> (TODO 5.1). Заготовка панели (<code>grafana/dashboards/events.json</code>) содержит одну таблицу «последние события» и текстовое задание. Вам нужно добавить <strong>четыре визуализации</strong>: столбчатую диаграмму (события по типам), линейный график (события по дням), круговую диаграмму (события по категориям) и таблицу (самые активные участники), а затем сохранить панель в файл.</p>
+        <ol><li>Откройте <code>http://localhost:3000</code> и войдите (<code>admin</code> / <code>admin</code>). Откройте панель «Журнал событий: обзор» (раздел Dashboards).</li><li>Нажмите <strong>Edit</strong> → <strong>Add</strong> → <strong>Visualization</strong>. Источник данных выберите ClickHouse. В редакторе запроса переключитесь на <strong>SQL Editor</strong> и вставьте запрос. Справа выберите тип визуализации и задайте название.</li><li>Запросы для визуализаций:
+<div class="code-block">-- Bar chart «События по типам» (формат Table)
+SELECT type, count() AS total FROM events WHERE $__timeFilter(occurred_at) GROUP BY type ORDER BY total DESC
+
+-- Time series «События по дням» (формат Time series: нужен столбец time)
+SELECT toStartOfDay(occurred_at) AS time, count() AS events FROM events WHERE $__timeFilter(occurred_at) GROUP BY time ORDER BY time
+
+-- Pie chart «События по категориям» (формат Table)
+SELECT category, count() AS total FROM events WHERE $__timeFilter(occurred_at) GROUP BY category ORDER BY total DESC
+
+-- Table «Самые активные участники» (формат Table)
+SELECT user_name, user_role, count() AS actions FROM events WHERE $__timeFilter(occurred_at) AND user_id != 0 GROUP BY user_id, user_name, user_role ORDER BY actions DESC LIMIT 10</div></li><li>Период в правом верхнем углу поставьте «Last 30 days». Если график пустой, проверьте: перенесены ли события в ClickHouse (<code>php bin/export-events.php --status</code>) и не слишком ли узкий период.</li><li>Сохраните: значок <strong>Save dashboard</strong>. Затем <strong>Export</strong> → <strong>Export as JSON</strong> → <strong>Copy to clipboard</strong> (галочку «Export for sharing externally» не ставьте) и вставьте весь текст в файл <code>grafana/dashboards/events.json</code>, заменив старое содержимое. Теперь панель подключается из файла, и её можно закоммитить.</li></ol>
+        <table>
+<thead><tr><th>TODO</th><th>Что сделать</th><th>Где</th></tr></thead>
+<tbody>
+<tr><td>5.1</td><td>панель с четырьмя видами визуализаций (столбчатая, линейная, круговая, таблица); у каждой SQL-запрос к <code>events</code> с условием <code>$__timeFilter(occurred_at)</code>; файл панели сохранён в репозитории</td><td><code>grafana/dashboards/events.json</code></td></tr>
+</tbody>
+</table>
+        <p>✔ Результат шага: автотесты показывают 212 проходящих проверок из 212. Если Grafana запущена, тест сам выполняет запросы всех ваших визуализаций через Grafana и убеждается, что они возвращают данные. Сделайте скриншот панели для отчёта.</p>
+
+        <h3>Шаг 5. Свои проверки, сравнение скорости и анализ</h3>
+        <p><strong>Часть 6</strong> (TODO 6.1): добавьте не меньше двух своих проверок в <code>tests/api-tests.php</code> (раздел 26; примеры в подсказке). Затем две исследовательские задачи.</p>
+        <ul><li><strong>Сравнение скорости.</strong> На 20 000 событиях любая база отвечает мгновенно. Разница видна на миллионах строк. Выполните <code>php bin/seed-clickhouse.php</code> (5 миллионов строк: генерирует сам ClickHouse за секунды), <code>php bin/load-bigevents.php</code> (те же по форме данные в PostgreSQL, около минуты) и <code>php bin/benchmark-ch.php</code>. Скрипт выполнит шесть одинаковых запросов в обеих базах и напечатает таблицу времени. Приложите таблицу и диаграмму к отчёту и ответьте письменно: <em>во сколько раз ClickHouse быстрее на разных запросах и почему на одних разница больше, чем на других; чем платим за скорость (что ClickHouse делает хуже PostgreSQL)</em>. Обратите внимание на место на диске.</li><li><strong>Анализ результатов.</strong> Откройте свою панель и таблицы запросов и ответьте письменно (в <code>docs/analysis.md</code>): какие действия самые популярные; как меняется активность по дням недели и по часам; есть ли день, который сильно отличается от остальных (что там произошло: найдите причину запросом к <code>events</code>, например по ошибкам и по неудачным входам); кто самый активный участник и какую долю работы он делает; что ищут пользователи и что при этом ничего не находится. Для каждого вывода укажите запрос или график и что бы вы предложили сделать.</li></ul>
+        <p>✔ Результат шага: все ваши проверки проходят (215 из 215 у образцового решения), таблица сравнения скорости и письменный анализ готовы.</p>
+
+        <h3>Шаг 6. Подготовка итогового отчёта</h3>
+        <p>Оформите отчёт в <code>README.md</code> по требованиям ниже. Приложите скриншоты: проверка связи и структура таблицы, перенос событий, результаты запросов, панель Grafana целиком, сравнение скорости, результат автотестов. Положите файлы запросов в каталог <code>lab14/sql/</code> (копии из <code>src/sql/clickhouse-*.sql</code>), а файл панели оставьте в <code>src/grafana/dashboards/</code>.</p>
+
+        <h2>Что должно получиться в результате</h2>
+        <p>В результате выполнения лабораторной работы должны быть подготовлены:</p>
+        <ul><li>настроенное подключение к ClickHouse;</li><li>таблица хранения пользовательских событий с обоснованием структуры (движок, разделы, ключ);</li><li>работающая загрузка событий из PostgreSQL в ClickHouse (воркер, отметка прогресса);</li><li>не менее пяти аналитических SQL-запросов;</li><li>информационная панель Grafana с четырьмя видами визуализаций;</li><li>результаты анализа пользовательской активности и сравнение скорости с PostgreSQL.</li></ul>
+
+        <h2>Критерии проверки</h2>
+<table>
+<thead><tr><th>№</th><th>Что проверяется</th><th>Балл</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Подключен ClickHouse и организован сбор пользовательских событий: клиент по HTTP, таблица <code>MergeTree</code> с обоснованным ключом и разделами, перенос событий воркером пачками, повторный запуск ничего не дублирует, работа при недоступном ClickHouse</td><td>1</td></tr>
+<tr><td>2</td><td>Подготовлены аналитические SQL-запросы: не менее пяти (по типам, активность по дням и по часам, самые активные участники, распределение по категориям), результаты совпадают с PostgreSQL</td><td>1</td></tr>
+<tr><td>3</td><td>Создана информационная панель Grafana с визуализацией данных: столбчатая диаграмма, линейный график, круговая диаграмма и таблица; панель сохранена в репозитории и подключается автоматически</td><td>1</td></tr>
+<tr><td>4</td><td>Репозиторий оформлен в соответствии с требованиями, документация содержит описание структуры данных в ClickHouse, запросов, панели Grafana, результаты анализа и сравнения скорости</td><td>1</td></tr>
+</tbody>
+</table>
+        <p>Критерии проверяются на вашем приложении. При защите нужно уметь показать, как событие из приложения попадает в ClickHouse и на график, объяснить выбор движка, ключа и разделов таблицы, написать на доске аналитический запрос, объяснить, почему ClickHouse быстрее PostgreSQL на этих запросах и что произойдёт, если ClickHouse выключить на час.</p>
+
+        <h2>Повышенная сложность (по желанию)</h2>
+        <ul><li><strong>ещё две визуализации:</strong> доля ошибок по дням (Time series), «что ищут, но не находят» (Table или Bar chart); добавьте переменную панели «Тип события» (Variables в настройках), чтобы график можно было фильтровать;</li><li><strong>предупреждение (Alert rule):</strong> в Grafana создайте правило «ошибок сервера за последний час больше 20» и объясните, куда должно приходить оповещение;</li><li><strong>материализованное представление:</strong> создайте таблицу <code>events_daily</code> (<code>SummingMergeTree</code>) и материализованное представление (<code>MATERIALIZED VIEW</code>), которое при вставке событий само считает число событий по дням и типам; сравните время запроса к нему и к <code>events</code>;</li><li><strong>отчёт о качестве копии:</strong> скрипт, который сверяет PostgreSQL и ClickHouse по дням (сколько событий в каждой базе за каждый день) и показывает расхождения;</li><li><strong>TTL:</strong> задайте таблице правило <code>TTL occurred_at + INTERVAL 90 DAY</code> (старые события удаляются сами) и объясните, зачем это нужно в рабочей системе;</li><li><strong>outbox:</strong> замените выгрузку по <code>max(id)</code> на таблицу <code>outbox</code> в PostgreSQL, которую пишет та же транзакция, что и событие; объясните, какую проблему порядка номеров это решает.</li></ul>
+
+        <h2>Типичные ошибки</h2>
+<table>
+<thead><tr><th>Что происходит</th><th>Вероятная причина</th></tr></thead>
+<tbody>
+<tr><td><code>docker compose up</code>: <code>port is already allocated</code> (8123 или 3000)</td><td>порт занят (другой ClickHouse или Grafana): остановите его или используйте <code>CLICKHOUSE_PORT</code> и <code>GRAFANA_PORT</code></td></tr>
+<tr><td><code>clickhouse-check.php</code>: «ClickHouse недоступен»</td><td>контейнер не запущен (<code>docker compose ps</code>), другой порт (<code>CLICKHOUSE_PORT</code>), не выполнено задание 1.1 (адрес, заголовки <code>X-ClickHouse-User</code> и <code>X-ClickHouse-Key</code>)</td></tr>
+<tr><td><code>Authentication failed</code> или код 403/516</td><td>не переданы имя и пароль (пользователь <code>app</code>, пароль <code>secret</code>) или имена заголовков написаны с ошибкой</td></tr>
+<tr><td><code>Database analytics does not exist</code></td><td>не запущен <code>php bin/clickhouse-init.php</code>; или контейнер пересоздан с удалением тома (<code>down -v</code>)</td></tr>
+<tr><td><code>Table analytics.events does not exist</code></td><td>таблица не создана: <code>php bin/clickhouse-init.php</code></td></tr>
+<tr><td>после выгрузки в ClickHouse пусто (<code>--status</code>: «Не перенесено»)</td><td>не выполнено задание 3.1 или 2.2; воркер не запущен (для выгрузки через очередь); сервер, воркер и скрипты подключены к разным ClickHouse или Redis (разные порты)</td></tr>
+<tr><td>в очереди нет задач <code>events_export</code></td><td>не выполнено задание 3.2; ключ <code>export:scheduled</code> остался в Redis от потерянной задачи: он исчезнет сам через минуту (или <code>php bin/reset-db.php</code>)</td></tr>
+<tr><td>в очереди несколько задач <code>events_export</code></td><td>в задании 3.2 нет проверки ключа (<code>NX</code>): задачи ставятся на каждое событие</td></tr>
+<tr><td><code>Cannot parse input: expected ... DateTime64</code> при вставке</td><td>время в запросе не приведено к виду «2026-11-13 10:00:00.123» (и к UTC): проверьте <code>to_char(...)</code> в задании 3.1</td></tr>
+<tr><td>события в ClickHouse есть, но «часы» не совпадают с вашими</td><td>это UTC: в ClickHouse время хранится по UTC, а ваш часовой пояс другой</td></tr>
+<tr><td>одни и те же события в ClickHouse дважды</td><td>два воркера выгружали одновременно без блокировки; или отметка прогресса берётся не из ClickHouse. Исправьте и очистите: <code>php bin/export-events.php --reset</code></td></tr>
+<tr><td>запрос в <code>analytics-ch.php</code>: «запрос не написан»</td><td>под заголовком запроса осталась заглушка <code>SELECT 'TODO ...'</code>: замените её настоящим запросом (задания 4.1–4.5)</td></tr>
+<tr><td>запрос падает с «Unknown identifier» или «Missing columns»</td><td>опечатка в имени столбца: столбцы таблицы перечислены в <code>sql/clickhouse-schema.sql</code>; в ClickHouse регистр в именах важен</td></tr>
+<tr><td>Grafana: «Plugin not found», источник ClickHouse не появился</td><td>плагин ещё скачивается (подождите минуту, <code>docker compose logs grafana</code>) или нет доступа в интернет при первом запуске</td></tr>
+<tr><td>Grafana: «Data source is not working» / «connection refused»</td><td>ClickHouse не запущен; источник данных смотрит на адрес <code>clickhouse:8123</code> (имя сервиса в compose): запускайте Grafana и ClickHouse из одного <code>docker-compose.yml</code>, а не отдельными командами <code>docker run</code></td></tr>
+<tr><td>на графике «No data»</td><td>в ClickHouse нет событий за выбранный период (перенесите: <code>php bin/export-events.php --all</code>), в запросе нет столбца <code>time</code> (для Time series) или выбран неподходящий формат результата (Table / Time series)</td></tr>
+<tr><td>панель после перезапуска Grafana пропала или вернулась к заготовке</td><td>вы сохранили панель только в Grafana, а не в файл <code>grafana/dashboards/events.json</code>: экспортируйте JSON и положите в файл (шаг 4)</td></tr>
+<tr><td>автотесты: «ClickHouse запущен и отвечает по сети» не проходит</td><td>ClickHouse не запущен или порт другой; если он вам не нужен сейчас, запустите тесты с ключом <code>--skip-analytics</code></td></tr>
+<tr><td>автотесты: падают разделы поиска (18–21) и в очереди остаются «мёртвые» задачи <code>search_index</code></td><td>OpenSearch не запущен: запустите его (<code>docker compose up -d opensearch</code>) или запускайте тесты с ключом <code>--skip-search</code> и не меняйте задачи, пока он выключен</td></tr>
+<tr><td>benchmark-ch.php: «Нет данных для сравнения»</td><td>не созданы большие таблицы: <code>php bin/seed-clickhouse.php</code> и <code>php bin/load-bigevents.php</code></td></tr>
+<tr><td>после загрузки больших данных (<code>load-bigevents.php</code>, <code>load-bigdata.php</code>) автотесты падают</td><td>тесты рассчитаны на небольшую базу: выполните <code>php bin/reset-db.php</code> (тесты делают это сами в начале; таблицу <code>events_big</code> в PostgreSQL она тоже удалит)</td></tr>
+</tbody>
+</table>
+
+        <h2>Контрольные вопросы</h2>
+        <ol><li>Чем рабочая база (PostgreSQL) отличается от аналитической (ClickHouse)? Почему журнал событий хранят в обеих?</li><li>Что значит «хранение по столбцам»? Почему запрос «сколько событий каждого типа» читает мало данных?</li><li>Что такое <code>MergeTree</code>, <code>ORDER BY</code> и <code>PARTITION BY</code>? Почему ключ вашей таблицы начинается с дня и типа события?</li><li>Зачем нужен <code>LowCardinality(String)</code>? В каких столбцах он уместен, а в каких нет?</li><li>Почему в ClickHouse вставляют пачками, а не по одной строке?</li><li>Почему вместо <code>NULL</code> для неизвестного участника хранится <code>user_id = 0</code>?</li><li>Как приложение разговаривает с ClickHouse? Чем отличается запрос на выборку от вставки в HTTP-запросе?</li><li>Зачем параметры запроса передаются отдельно (<code>param_id</code>), а не склеиваются с текстом SQL?</li><li>Почему события в ClickHouse переносит воркер, а не обработчик запроса?</li><li>Что такое «склейка» задач и как её обеспечивает <code>SET NX EX</code>?</li><li>Где хранится отметка прогресса выгрузки и почему удобно хранить её именно там? Что произойдёт при повторном запуске, при падении посередине, при выключенном ClickHouse?</li><li>Зачем блокировка <code>export:lock</code>? Что будет без неё при двух воркерах?</li><li>В какой момент выгрузка может пропустить событие (честное ограничение) и как это исправляют в рабочих системах?</li><li>Что такое источник данных и информационная панель в Grafana? Как они подключаются автоматически?</li><li>Как выбрать вид визуализации под вопрос? Приведите по примеру для столбчатой диаграммы, линейного графика, круговой диаграммы и таблицы.</li><li>Что делает макрос <code>$__timeFilter(occurred_at)</code> и что будет, если его не написать?</li><li>Во сколько раз ClickHouse оказался быстрее PostgreSQL на ваших измерениях? От чего зависит разница?</li><li>Что вы нашли в данных (всплеск, ритм, неравномерность) и что предложили бы сделать?</li></ol>
+
+        <h2>Домашняя доработка</h2>
+        <ul><li>Доделать пункты, не успевшие попасть в отчёт или автотесты.</li><li>Добавить хотя бы одну возможность из раздела «Повышенная сложность».</li><li>Убедиться, что проект запускается с чистого клона репозитория: <code>docker compose up -d db redis clickhouse grafana</code>, <code>php bin/reset-db.php</code>, <code>php bin/clickhouse-init.php</code>, запуск сервера и воркера, <code>php bin/export-events.php --all</code>, панель Grafana открывается, <code>php tests/api-tests.php --skip-search</code>.</li><li>Подготовить систему к следующей работе (интеграция AI-сервиса): перечислить, какие данные из событий и аналитики могли бы пригодиться языковой модели (например, краткое резюме активности за неделю) и какие из них нельзя отправлять во внешний сервис.</li></ul>
+
+        <h2>Требования к оформлению</h2>
+        <p>Результаты лабораторной работы должны быть оформлены в виде Git-репозитория. Рекомендуется делать отдельные коммиты после каждого шага.</p>
+        <p>Рекомендуемая структура:</p>
+        <div class="code-block">lab14/
+├── README.md
+├── sql/             # SQL-запросы: схема таблицы и аналитические запросы
+├── src/             # приложение (в том числе docker-compose.yml, grafana/, bin/, tests/)
+├── images/          # скриншоты панели Grafana, результатов запросов и тестов
+└── docs/
+    └── analysis.md  # анализ пользовательской активности: выводы, запросы, предложения</div>
+        <p>Файл <code>README.md</code> должен содержать:</p>
+        <ul><li>название лабораторной работы;</li><li>цель работы;</li><li>описание структуры данных в ClickHouse (таблица, типы столбцов, движок, ключ и разделы, почему так);</li><li>описание загрузки событий (как событие попадает из приложения в ClickHouse);</li><li>описание аналитических запросов (вопрос, запрос, результат и пояснение);</li><li>описание панели мониторинга Grafana (какие визуализации, на каких запросах) со скриншотом;</li><li>результаты сравнения скорости с PostgreSQL и анализ;</li><li>вывод.</li></ul>
+        <p>При оформлении рекомендуется использовать язык разметки Markdown, заголовки, списки и таблицы, сопровождать аналитические запросы пояснениями, придерживаться понятной структуры каталогов и файлов.</p>
+
+        <div class="meta-info" style="margin-top: 30px;">
+            <p><strong>Лабораторная работа №14</strong> — Анализ пользовательских данных</p>
+            <p><strong>Курс:</strong> Архитектура современных информационных систем</p>
+        </div>
+    </div>
+</body>
+</html>
